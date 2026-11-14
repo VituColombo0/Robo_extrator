@@ -1,113 +1,105 @@
-# Robo_extrator: Pipeline de Extração e Tratamento de Dados Meteorológicos
+# Robo_extrator
 
-Sistema automatizado de extração, validação física, interpolação matemática e visualização gráfica de dados meteorológicos coletados de estações de monitoramento remotas baseadas em Streamlit.
+> Robô com interface gráfica que baixa os dados de estações meteorológicas de um portal Streamlit, corrige falhas e ruído e entrega planilhas e gráficos prontos.
 
-[![Python: 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
-[![Automation: Selenium](https://img.shields.io/badge/Browser%20Automation-Selenium%20Edge-informational.svg)](https://www.selenium.dev/)
-[![Math: SciPy & NumPy](https://img.shields.io/badge/Signal%20Processing-SciPy%20%2F%20Akima-orange.svg)](https://scipy.org/)
-[![Data: Pandas & OpenPyXL](https://img.shields.io/badge/Data-Pandas%20%2B%20Excel-darkgreen.svg)](https://pandas.pydata.org/)
-[![GUI: Tkinter](https://img.shields.io/badge/Interface-Tkinter%20Desktop-purple.svg)](https://docs.python.org/3/library/tkinter.html)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![Selenium](https://img.shields.io/badge/Selenium-Edge-informational) ![SciPy](https://img.shields.io/badge/SciPy-Akima%20%2B%20Savitzky--Golay-orange) ![Plataforma](https://img.shields.io/badge/plataforma-Windows-0078D6)
 
----
+## Sumário
 
-## Visão Geral
+- [Sobre](#sobre) · [Funcionalidades](#funcionalidades) · [Arquitetura](#arquitetura) · [Requisitos](#requisitos)
+- [Instalação](#instalação) · [Uso](#uso) · [Configuração](#configuração) · [Estrutura do projeto](#estrutura-do-projeto) · [Licença](#licença)
 
-Estações meteorológicas remotas frequentemente apresentam falhas pontuais de transmissão, ruídos eletromagnéticos em sensores de radiação/vento e indisponibilidade temporária de link. O **Robo_extrator** substitui o download manual e o pós-processamento artesanal por um fluxo ponta a ponta robusto com validações físicas e filtros de processamento de sinais.
+## Sobre
 
+Estações remotas têm falhas de transmissão, ruído nos sensores de radiação e vento e quedas de
+link. O Robo_extrator substitui o download manual e o tratamento feito à mão: escolhe-se as
+estações e o período numa janela, e o robô navega no portal, baixa os CSVs, valida, interpola,
+suaviza e gera Excel e gráficos comparativos.
+
+## Funcionalidades
+
+- Baixa os dados pelo Microsoft Edge com Selenium, com esperas explícitas e novas tentativas quando o Streamlit demora.
+- Corrige limites físicos (radiação nunca negativa, umidade entre 0 e 100%).
+- Preenche lacunas curtas com interpolação **Akima 1D** (sem as oscilações artificiais de splines cúbicas).
+- Suaviza ruído com filtro **Savitzky-Golay** (janela 21, polinômio de grau 3), preservando picos reais.
+- Gera planilha `_TRATADO.xlsx` por estação e gráficos bruto × tratado em PNG.
+- Registra cada execução em log e guarda capturas de tela quando algo falha.
+
+## Arquitetura
+
+```mermaid
+flowchart TD
+    GUI["Janela Tkinter<br/>estações + período"] --> SEL["Selenium (Edge)<br/>portal Streamlit"]
+    SEL --> ORI["saida/ORIGINAL<br/>CSV bruto"]
+    ORI --> VAL["Validação física"] --> COR["saida/CORRIGIDO"]
+    COR --> AK["Akima 1D<br/>preenche lacunas"] --> SG["Savitzky-Golay<br/>suaviza"]
+    SG --> XL["saida/EXCEL_TRATADO<br/>.xlsx"]
+    SG --> GR["saida/GRAFICOS<br/>bruto × tratado"]
 ```
-[ Estação Meteorológica ]
-  (Streamlit Web Portal)
-            │
-            ▼
- [ Camada de Ingestão ] ── Selenium EdgeChromium com tratamento de retry e paginação
-            │
-            ▼
- [ Validação Física ]   ── Correção de limites (radiação >= 0, umidade 0-100%, etc.)
-            │
-            ▼
- [ Interpolação Akima ] ── Preenchimento contínuo de lacunas temporais sem sobreoscilações
-            │
-            ▼
-[ Filtro Savitzky-Golay]── Suavização de ruído de alta frequência preservando picos reais
-            │
-            ▼
- [ Camada de Entrega ]  ── Planilhas Excel tratadas (.xlsx) e gráficos comparativos (.png)
-```
 
----
+## Requisitos
 
-## Camadas da Arquitetura
-
-### 1. Ingestão Automatizada
-- Opera via **Selenium WebDriver** configurado para o navegador **Microsoft Edge (EdgeChromium)** em modo assistido ou headless.
-- Implementa esperas explícitas (*Explicit Waits*) e tratamento de exceções de conexão para contornar instabilidades no carregamento dos elementos do Streamlit.
-
-### 2. Tratamento e Validação de Dados
-- **Sanitização de Fronteira:** Garante consistência física nas leituras (bloqueio de valores negativos de irradiância solar global, corte de umidades relativas superiores a 100%).
-- **Interpolação Akima 1D:** Utilizada para preenchimento de períodos curtos de perda de dados. O algoritmo de Akima constrói polinômios de terceiro grau contínuos sem os artefatos de oscilação artificial (*Runge's phenomenon*) típicos de *cubic splines* convencionais.
-- **Filtragem Savitzky-Golay:** Aplica convolução polinomial por mínimos quadrados sobre janelas móveis de tempo, atenuando ruído elétrico dos sensores sem distorcer picos pontuais de rajadas de vento e picos térmicos.
-
-### 3. Visualização e Auditoria
-- Produz automaticamente painéis com **Matplotlib** contrapondo a série temporal bruta (*Raw*) à série tratada (*Sanitized*), permitindo validação visual rápida por meteorologistas e pesquisadores.
-
-### 4. Interface Gráfica (GUI)
-- Desenvolvida com **Tkinter**, permite selecionar facilmente as estações monitoradas, parametrizar intervalos de datas e acompanhar a barra de progresso e logs em tempo real.
-
----
-
-## Pré-requisitos de Ambiente
-
-- **Python 3.10** ou superior instalado no host
-- **Microsoft Edge** instalado (o `webdriver-manager` gerencia o download automático do driver compatível)
-
----
+- Windows com **Microsoft Edge** instalado.
+- Python 3.10 ou superior.
+- Acesso de rede ao portal das estações.
 
 ## Instalação
 
-```bash
-# Clone o repositório
-git clone https://github.com/VituColombo0/Robo_extrator.git
-cd Robo_extrator
+1. Clone o repositório (branch `master`):
 
-# Instale os módulos necessários via pip
-pip install selenium pandas numpy scipy matplotlib webdriver-manager openpyxl
-```
+   ```bash
+   git clone https://github.com/VituColombo0/Robo_extrator.git
+   ```
 
----
+2. Instale as dependências:
 
-## Como Executar
+   ```bash
+   pip install selenium webdriver-manager pandas numpy scipy matplotlib openpyxl
+   ```
 
-1. Inicie a aplicação gráfica:
+A pasta `_internal/` traz as bibliotecas empacotadas (PyInstaller) usadas pela versão executável.
+
+## Uso
+
+1. Abra a interface:
+
    ```bash
    python robo_extrator.py
    ```
-2. Na janela da interface:
-   - Marque as estações meteorológicas de interesse.
-   - Defina o intervalo de datas (Data Inicial e Data Final).
-   - Clique em **INICIAR EXTRAÇÃO**.
-3. O robô executará o fluxo de navegação, coleta, cálculo e renderização.
 
----
+2. Em **Filtro de Período**, escolha a data inicial e a final.
+3. Em **Seleção de Estações**, marque as estações (ou "Selecionar Todas as Estações").
+4. Clique em **🚀 INICIAR EXTRAÇÃO** e acompanhe o **Log de Execução**.
 
-## Estrutura do Projeto e Saídas
+## Configuração
 
-Os arquivos processados são consolidados automaticamente no diretório `saida/`:
+Constantes no início de `robo_extrator.py`:
+
+| Constante | Descrição |
+| :--- | :--- |
+| `URL` | Endereço do portal Streamlit das estações |
+| `ESTACOES_FIXAS` / `ESTACOES_SCROLL` | Lista de estações disponíveis |
+| `PASTA_SAIDA` | Pasta raiz das saídas |
+| `ORGANIZAR_GRAFICOS_POR_ESTACAO` | `True` cria uma subpasta de gráficos por estação |
+
+## Estrutura do projeto
 
 ```text
 Robo_extrator/
-├── robo_extrator.py          # Lógica central de raspagem, tratamento matemático e GUI
-├── _internal/                # Recursos de empacotamento e assets da aplicação
-├── saida/
-│   ├── ORIGINAL/             # Arquivos CSV brutos exportados do portal
-│   ├── CORRIGIDO/            # Séries temporais após validação de limites físicos
-│   ├── EXCEL_TRATADO/        # Planilhas consolidadas em formato final (.xlsx)
-│   ├── GRAFICOS/             # Imagens comparativas (Bruto vs Tratado) em alta definição
-│   └── LOGS/                 # Registros de depuração e auditoria de cada execução
-└── README.md                 # Documentação técnica
+├── robo_extrator.py   # interface, navegação, tratamento e gráficos
+├── _internal/         # bibliotecas empacotadas (PyInstaller)
+└── saida/             # criada na execução
+    ├── ORIGINAL/      # CSV bruto do portal
+    ├── CORRIGIDO/     # após a validação física
+    ├── EXCEL_TRATADO/ # planilhas finais
+    ├── GRAFICOS/      # bruto × tratado
+    └── LOGS/          # log de cada execução
 ```
 
----
+## Equipe
+
+Desenvolvido por Victor Colombo.
 
 ## Licença
 
-Projeto desenvolvido para automação de coleta de dados ambientais.
+Todos os direitos reservados. Projeto de automação de coleta de dados ambientais.
