@@ -77,7 +77,7 @@ Constantes no início de `robo_extrator.py`:
 
 | Constante | Descrição |
 | :--- | :--- |
-| `URL` | Endereço do portal Streamlit das estações |
+| `ROBO_EXTRATOR_URL` (ou `portal_url.txt`) | Endereço do portal Streamlit das estações; fica fora do Git |
 | `ESTACOES_FIXAS` / `ESTACOES_SCROLL` | Lista de estações disponíveis |
 | `PASTA_SAIDA` | Pasta raiz das saídas |
 | `ORGANIZAR_GRAFICOS_POR_ESTACAO` | `True` cria uma subpasta de gráficos por estação |

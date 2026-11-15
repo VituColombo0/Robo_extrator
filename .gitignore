@@ -18,3 +18,6 @@ _internal/
 *.png
 *.xlsx
 *.csv
+dist/
+build/
+portal_url.txt
