@@ -1,4 +1,5 @@
 import os
+import sys
 import time
 import shutil
 import traceback
@@ -39,7 +40,20 @@ import matplotlib.pyplot as plt
 # =========================
 # CONFIG "PRO" (NÃO MUDA O QUE FUNCIONOU)
 # =========================
-URL = "http://ENDERECO_DO_PORTAL:8501/Extrator_de_dados"
+# Endereço do portal: variável de ambiente ROBO_EXTRATOR_URL ou arquivo portal_url.txt
+# ao lado do script (ignorado pelo Git). Veja portal_url.txt.example.
+def _carregar_url():
+    url = os.environ.get("ROBO_EXTRATOR_URL", "").strip()
+    if url:
+        return url
+    base = os.path.dirname(os.path.abspath(sys.argv[0] if getattr(sys, "frozen", False) else __file__))
+    arq = os.path.join(base, "portal_url.txt")
+    if os.path.isfile(arq):
+        with open(arq, encoding="utf-8") as fh:
+            url = fh.read().strip()
+    if not url:
+        raise SystemExit("Defina ROBO_EXTRATOR_URL ou crie portal_url.txt com o endereço do portal.")
+    return url
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(BASE_DIR, ".."))
@@ -579,7 +593,7 @@ def _mover_csv_para_pasta_final(csv_tmp_path, estacao, data_dia: datetime):
 def baixar_um_dia_com_driver(nav, estacao: dict, data_dia: datetime):
     _limpar_dir(PASTA_TMP_DOWNLOAD)
 
-    _open_url_com_retry(nav, URL, tentativas=4)
+    _open_url_com_retry(nav, _carregar_url(), tentativas=4)
 
     _selecionar_estacao(nav, estacao)
     _selecionar_data(nav, data_dia)
